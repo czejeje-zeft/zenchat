@@ -1,0 +1,13 @@
+{
+  "name": "zenchat",
+  "version": "2.0.0",
+  "description": "ZenChat — Lightweight End-to-End Encrypted Telegram-style chat, voice/video calls, groups, channels, stories, and encrypted file sharing",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node --no-warnings=ExperimentalWarning server/index.js",
+    "dev": "node --no-warnings=ExperimentalWarning server/index.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

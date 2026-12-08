@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZenChat — Chat, Panggilan Suara/Video, Grup, Channel & Status E2EE</title>
+  <meta name="description" content="ZenChat adalah aplikasi chat web ringan ala Telegram dengan enkripsi End-to-End, panggilan suara & video WebRTC, status/story 24 jam, grup, channel, serta kirim semua jenis file hingga 10 MB." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- ==================== AUTH SCREEN ==================== -->
+  <main id="authScreen" class="auth-screen">
+    <section class="auth-card" aria-label="Autentikasi ZenChat">
+      <div class="auth-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 2L11 13" />
+            <path d="M22 2L15 22L11 13L2 9L22 2Z" />
+          </svg>
+        </div>
+        <h1>ZenChat</h1>
+        <p class="auth-subtitle">Chat ringan, panggilan suara/video, grup, channel &amp; status terenkripsi</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="tabLogin" class="auth-tab active" type="button" role="tab" aria-selected="true">Masuk</button>
+        <button id="tabRegister" class="auth-tab" type="button" role="tab" aria-selected="false">Daftar Baru</button>
+      </div>
+
+      <form id="authForm" novalidate>
+        <div class="form-group">
+          <label for="authUsername">Username</label>
+          <div class="input-with-prefix">
+            <span class="input-prefix">@</span>
+            <input
+              id="authUsername"
+              class="text-input"
+              type="text"
+              placeholder="misal: budi_santoso"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+            />
+          </div>
+          <p class="form-hint">Teman bisa menemukanmu langsung dengan mencari @username ini.</p>
+        </div>
+
+        <div id="displayNameGroup" class="form-group hidden">
+          <label for="authDisplayName">Nama Tampilan</label>
+          <input
+            id="authDisplayName"
+            class="text-input"
+            type="text"
+            placeholder="misal: Budi Santoso"
+            maxlength="40"
+            autocomplete="name"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="authPassword">Kata Sandi</label>
+          <div class="input-with-actions">
+            <input
+              id="authPassword"
+              class="text-input"
+              type="password"
+              placeholder="Minimal 6 karakter"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+            />
+            <button id="authPasswordClear" class="input-action-btn hidden" type="button" title="Hapus kata sandi" aria-label="Hapus kata sandi">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+            <button id="authPasswordToggle" class="input-action-btn" type="button" title="Tampilkan atau sembunyikan kata sandi" aria-label="Tampilkan kata sandi">
+              <svg id="pwEyeOpen" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg id="pwEyeClosed" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
+          </div>
+          <p id="passwordHint" class="form-hint hidden">Kata sandi dipakai untuk mengunci kunci privat E2EE milikmu di browser.</p>
+        </div>
+
+        <div id="authError" class="auth-error hidden" role="alert"></div>
+
+        <button id="authSubmitBtn" class="btn-primary" type="submit">
+          <span id="authSubmitText">Masuk ke ZenChat</span>
+        </button>
+      </form>
+
+      <div class="auth-crypto-note">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+        <span>
+          <strong>End-to-End Encrypted:</strong> Pesan &amp; semua file dienkripsi dengan <code>ECDH P-256</code> + <code>AES-256-GCM</code>, panggilan suara/video terenkripsi <code>WebRTC DTLS-SRTP</code>.
+        </span>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MAIN ZENCHAT SHELL ==================== -->
+  <div id="appShell" class="app-shell hidden">
+    <!-- Sidebar -->
+    <aside class="sidebar" aria-label="Daftar percakapan, status, grup, dan channel">
+      <header class="sidebar-header">
+        <button id="profileOpenBtn" class="me-badge" type="button" title="Edit profil &amp; foto profil">
+          <div id="meAvatar" class="avatar avatar-sm"></div>
+          <div class="me-meta">
+            <div id="meDisplayName" class="me-name"></div>
+            <div id="meUsername" class="me-username"></div>
+          </div>
+        </button>
+        <div class="header-actions">
+          <button id="createRoomOpenBtn" class="icon-btn accent" type="button" title="Buat Grup atau Channel Baru" aria-label="Buat Grup atau Channel Baru">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          </button>
+          <button id="themeToggleBtn" class="icon-btn" type="button" title="Ganti tema terang/gelap" aria-label="Ganti tema terang atau gelap">
+            <svg id="themeIconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg id="themeIconSun" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5" />
+              <line x1="12" y1="1" x2="12" y2="3" />
+              <line x1="12" y1="21" x2="12" y2="23" />
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+              <line x1="1" y1="12" x2="3" y2="12" />
+              <line x1="21" y1="12" x2="23" y2="12" />
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+            </svg>
+          </button>
+          <button id="logoutBtn" class="icon-btn danger" type="button" title="Keluar" aria-label="Keluar dari akun">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Status / Stories Strip -->
+      <section id="storiesBar" class="stories-bar" aria-label="Status dan Story 24 jam"></section>
+
+      <!-- Search Bar -->
+      <div class="search-box-wrap">
+        <div class="search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            id="userSearchInput"
+            class="search-input"
+            type="text"
+            role="searchbox"
+            placeholder="Cari @username, grup, channel..."
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Cari username teman, grup, atau channel"
+          />
+          <button id="searchClearBtn" class="search-clear hidden" type="button" aria-label="Hapus pencarian">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div class="filter-tabs" role="tablist" aria-label="Filter percakapan">
+        <button class="filter-tab active" data-filter="all" type="button">Semua</button>
+        <button class="filter-tab" data-filter="dm" type="button">DM</button>
+        <button class="filter-tab" data-filter="group" type="button">Grup</button>
+        <button class="filter-tab" data-filter="channel" type="button">Channel</button>
+      </div>
+
+      <nav id="sidebarList" class="sidebar-list" aria-label="Daftar percakapan"></nav>
+      <div id="wsStatusStrip" class="ws-status hidden">Menyambungkan ulang ke server...</div>
+    </aside>
+
+    <!-- Chat Pane -->
+    <section id="chatPane" class="chat-pane" aria-label="Ruang percakapan">
+      <div id="chatEmptyState" class="chat-empty-state">
+        <div class="chat-empty-card">
+          <div class="chat-empty-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+            </svg>
+          </div>
+          <h2>Selamat Datang di ZenChat</h2>
+          <p>
+            Cari <strong>@username</strong> teman, gabung ke <strong>Grup</strong> atau <strong>Channel</strong>, bagikan <strong>Status 24 jam</strong>, kirim segala jenis file (maks. 10 MB), atau mulai panggilan suara &amp; video.
+          </p>
+        </div>
+      </div>
+
+      <div id="chatActive" class="chat-active hidden">
+        <header class="chat-header">
+          <div class="chat-header-left">
+            <button id="mobileBackBtn" class="icon-btn mobile-back-btn" type="button" aria-label="Kembali ke daftar chat">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+            <button id="chatHeaderInfoBtn" class="chat-header-info-btn" type="button">
+              <div id="peerAvatar" class="avatar avatar-sm"></div>
+              <div class="peer-meta">
+                <div id="peerDisplayName" class="peer-name"></div>
+                <div id="peerStatus" class="peer-status"></div>
+              </div>
+            </button>
+          </div>
+
+          <div class="chat-header-right">
+            <!-- DM Voice & Video Call Buttons -->
+            <button id="voiceCallBtn" class="icon-btn accent hidden" type="button" title="Panggilan Suara" aria-label="Panggilan Suara">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+              </svg>
+            </button>
+            <button id="videoCallBtn" class="icon-btn accent hidden" type="button" title="Panggilan Video" aria-label="Panggilan Video">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="23 7 16 12 23 17 23 7" />
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+              </svg>
+            </button>
+
+            <!-- Room Members / Info Button -->
+            <button id="roomInfoBtn" class="icon-btn accent hidden" type="button" title="Info &amp; Anggota Grup/Channel" aria-label="Info dan Anggota">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </button>
+
+            <button id="e2eeInfoBtn" class="e2ee-pill" type="button" title="Keamanan End-to-End">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <span id="e2eePillText">E2EE Aktif</span>
+            </button>
+          </div>
+        </header>
+
+        <div id="messagesContainer" class="messages-container" role="log" aria-live="polite">
+          <div id="messagesInner" class="messages-inner"></div>
+        </div>
+
+        <footer class="composer-area">
+          <div id="readonlyFooter" class="composer-inner readonly-bar hidden"></div>
+          <div id="composerInner" class="composer-inner">
+            <div id="attachmentBar" class="attachment-bar hidden">
+              <img id="attachmentImgPreview" class="attachment-thumb hidden" alt="Pratinjau lampiran" />
+              <video id="attachmentVideoPreview" class="attachment-thumb hidden" muted playsinline></video>
+              <div id="attachmentDocPreview" class="attachment-doc-icon hidden">FILE</div>
+              <div class="attachment-info">
+                <div id="attachmentName" class="attachment-name"></div>
+                <div id="attachmentSize" class="attachment-size"></div>
+                <div id="uploadProgress" class="upload-progress hidden">
+                  <div id="uploadProgressFill" class="upload-progress-fill"></div>
+                </div>
+              </div>
+              <button id="attachmentRemoveBtn" class="icon-btn" type="button" title="Hapus lampiran" aria-label="Hapus lampiran">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="composer-row">
+              <!-- Accepts ALL file formats up to 10 MB -->
+              <input id="mediaFileInput" type="file" class="hidden" />
+              <button id="attachBtn" class="icon-btn" type="button" title="Kirim foto, video, atau file format apa pun (maks. 10 MB)" aria-label="Lampirkan file">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                </svg>
+              </button>
+
+              <div class="composer-input-wrap">
+                <textarea
+                  id="messageInput"
+                  class="composer-textarea"
+                  rows="1"
+                  placeholder="Tulis pesan terenkripsi..."
+                  aria-label="Tulis pesan"
+                ></textarea>
+              </div>
+
+              <button id="sendBtn" class="send-btn" type="button" title="Kirim pesan" aria-label="Kirim pesan">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="22" y1="2" x2="11" y2="13" />
+                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </footer>
+      </div>
+
+      <div id="dropOverlay" class="drop-overlay hidden">
+        <div class="drop-overlay-card">
+          <strong>Lepaskan file untuk melampirkan</strong>
+          <p class="form-hint">Mendukung semua format file • Enkripsi otomatis • Maks. 10 MB</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== CREATE GROUP / CHANNEL MODAL ==================== -->
+  <div id="createRoomModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="createRoomTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="createRoomTitle">Buat Grup atau Channel</h3>
+        <button id="createRoomClose" class="icon-btn" type="button" aria-label="Tutup">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="roomTypeGroupBtn" class="auth-tab active" type="button">Grup Diskusi</button>
+        <button id="roomTypeChannelBtn" class="auth-tab" type="button">Channel Siaran</button>
+      </div>
+
+      <form id="createRoomForm">
+        <div class="form-group">
+          <label for="roomNameInput">Nama</label>
+          <input id="roomNameInput" class="text-input" type="text" maxlength="50" placeholder="misal: Komunitas Developer" required />
+        </div>
+        <div class="form-group">
+          <label for="roomHandleInput">Handle Publik (opsional)</label>
+          <div class="input-with-prefix">
+            <span class="input-prefix">@</span>
+            <input id="roomHandleInput" class="text-input" type="text" maxlength="28" placeholder="misal: dev_indonesia" />
+          </div>
+          <p class="form-hint">Pengguna lain dapat mencari &amp; bergabung lewat @handle ini.</p>
+        </div>
+        <div class="form-group">
+          <label for="roomDescInput">Deskripsi</label>
+          <textarea id="roomDescInput" class="text-area" maxlength="200" placeholder="Ceritakan singkat tentang grup atau channel ini..."></textarea>
+        </div>
+        <label class="toggle-row">
+          <span><strong>Publik</strong> — Bisa dicari &amp; dimasuki siapa saja</span>
+          <input id="roomPublicCheckbox" type="checkbox" checked />
+        </label>
+        <button id="createRoomSubmitBtn" class="btn-primary" type="submit">Buat Grup</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== GROUP / CHANNEL INFO & MEMBERS MODAL ==================== -->
+  <div id="roomInfoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="roomInfoTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="roomInfoTitle">Info Ruang</h3>
+        <button id="roomInfoClose" class="icon-btn" type="button" aria-label="Tutup">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <div id="roomInfoAvatar" class="avatar"></div>
+        <div style="min-width:0;">
+          <div id="roomInfoName" style="font-weight:700;font-size:1.02rem;"></div>
+          <div id="roomInfoHandle" style="font-size:0.82rem;color:var(--text-secondary);"></div>
+        </div>
+      </div>
+      <p id="roomInfoDesc" style="margin:0 0 14px;font-size:0.86rem;color:var(--text-secondary);"></p>
+
+      <div id="roomAddMemberWrap" class="form-group">
+        <label for="roomAddMemberInput">Undang Anggota via @username</label>
+        <div class="inline-form-row">
+          <input id="roomAddMemberInput" class="text-input" type="text" placeholder="@username teman..." />
+          <button id="roomAddMemberBtn" class="btn-primary" type="button" style="width:auto;">Tambah</button>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">
+        <strong id="roomMembersCountLabel" style="font-size:0.84rem;">Anggota</strong>
+      </div>
+      <div id="roomMembersList" class="members-list"></div>
+
+      <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+        <button id="roomLeaveBtn" class="btn-danger-soft" type="button">Keluar dari Ruang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CREATE STORY / STATUS MODAL ==================== -->
+  <div id="storyCreateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="storyCreateTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="storyCreateTitle">Buat Status (24 Jam)</h3>
+        <button id="storyCreateClose" class="icon-btn" type="button" aria-label="Tutup">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="auth-tabs">
+        <button id="storyTabText" class="auth-tab active" type="button">Status Teks</button>
+        <button id="storyTabMedia" class="auth-tab" type="button">Foto / Video</button>
+      </div>
+
+      <div id="storyPreviewBox" class="story-preview-box" style="background:#0f766e;">
+        <span id="storyPreviewText">Apa yang sedang kamu pikirkan?</span>
+      </div>
+
+      <div id="storyTextControls">
+        <div id="storySwatches" class="color-swatches"></div>
+        <div class="form-group">
+          <textarea id="storyTextInput" class="text-area" maxlength="500" placeholder="Tulis status singkatmu..."></textarea>
+        </div>
+      </div>
+
+      <div id="storyMediaControls" class="hidden">
+        <input id="storyMediaInput" type="file" class="hidden" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" />
+        <div class="form-group">
+          <button id="storyPickMediaBtn" class="btn-secondary" type="button" style="width:100%;">Pilih Foto atau Video (Maks. 10 MB)</button>
+        </div>
+        <div class="form-group">
+          <input id="storyCaptionInput" class="text-input" type="text" maxlength="300" placeholder="Tambah keterangan (opsional)..." />
+        </div>
+      </div>
+
+      <button id="storyPublishBtn" class="btn-primary" type="button">Bagikan Status</button>
+    </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN STORY VIEWER ==================== -->
+  <div id="storyViewerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Penampil Status">
+    <div id="storyViewerFrame" class="story-viewer-frame">
+      <div id="storyProgressBars" class="story-progress-bars"></div>
+      <div class="story-viewer-head">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <div id="storyAuthorAvatar" class="avatar avatar-xs"></div>
+          <div style="min-width:0;">
+            <div id="storyAuthorName" style="font-weight:700;font-size:0.9rem;"></div>
+            <div id="storyAuthorMeta" style="font-size:0.74rem;opacity:0.8;"></div>
+          </div>
+        </div>
+        <button id="storyViewerClose" class="icon-btn" type="button" style="color:#ffffff;" aria-label="Tutup status">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div id="storyViewerBody" class="story-viewer-body">
+        <button id="storyPrevHit" class="story-nav-hit prev" type="button" aria-label="Status sebelumnya"></button>
+        <button id="storyNextHit" class="story-nav-hit next" type="button" aria-label="Status berikutnya"></button>
+        <div id="storyViewerContent"></div>
+      </div>
+
+      <div class="story-viewer-foot">
+        <div id="storyViewerCaption" class="story-caption hidden"></div>
+        <div class="story-foot-actions">
+          <button id="storyReplyDmBtn" class="story-pill-btn hidden" type="button">Balas lewat DM</button>
+          <button id="storyViewersBtn" class="story-pill-btn hidden" type="button">👁 0 dilihat</button>
+          <button id="storyDeleteBtn" class="story-pill-btn hidden" type="button" style="background:rgba(229,72,77,0.75);">Hapus</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PROFILE SETTINGS MODAL ==================== -->
+  <div id="profileModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="profileModalTitle">Profil Saya</h3>
+        <button id="profileModalClose" class="icon-btn" type="button" aria-label="Tutup">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:16px;">
+        <div id="profileAvatarPreview" class="avatar avatar-lg"></div>
+        <input id="profileAvatarInput" type="file" class="hidden" accept="image/jpeg,image/png,image/webp,image/gif" />
+        <button id="profileAvatarBtn" class="btn-secondary" type="button">Ganti Foto Profil</button>
+      </div>
+      <form id="profileForm">
+        <div class="form-group">
+          <label for="profileDisplayNameInput">Nama Tampilan</label>
+          <input id="profileDisplayNameInput" class="text-input" type="text" maxlength="40" required />
+        </div>
+        <div class="form-group">
+          <label for="profileBioInput">Bio</label>
+          <input id="profileBioInput" class="text-input" type="text" maxlength="140" placeholder="Sedang menggunakan ZenChat..." />
+        </div>
+        <button class="btn-primary" type="submit">Simpan Profil</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== WEBRTC VOICE / VIDEO CALL OVERLAY ==================== -->
+  <div id="callOverlay" class="call-overlay hidden" role="dialog" aria-modal="true" aria-label="Panggilan ZenChat">
+    <div class="call-stage">
+      <video id="remoteVideo" class="call-remote-video hidden" autoplay playsinline></video>
+      <audio id="remoteAudio" autoplay></audio>
+      <video id="localVideo" class="call-local-video hidden" autoplay muted playsinline></video>
+
+      <div id="callInfoCenter" class="call-info-center">
+        <div class="call-pulse-ring">
+          <div id="callPeerAvatar" class="avatar avatar-lg"></div>
+        </div>
+        <h3 id="callPeerName" class="call-peer-title"></h3>
+        <div id="callStatusText" class="call-status-text">Memanggil...</div>
+        <div class="call-e2ee-tag">🔒 Terenkripsi Peer-to-Peer (WebRTC DTLS-SRTP)</div>
+      </div>
+
+      <div class="call-controls">
+        <button id="callAcceptBtn" class="call-btn accept hidden" type="button" title="Terima panggilan" aria-label="Terima panggilan">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        </button>
+        <button id="callMuteBtn" class="call-btn hidden" type="button" title="Bisukan mikrofon" aria-label="Bisukan mikrofon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        </button>
+        <button id="callCamBtn" class="call-btn hidden" type="button" title="Matikan/nyalakan kamera" aria-label="Toggle kamera">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+        </button>
+        <button id="callHangupBtn" class="call-btn hangup" type="button" title="Tutup panggilan" aria-label="Tutup panggilan">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== E2EE VERIFICATION MODAL ==================== -->
+  <div id="e2eeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="e2eeModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="e2eeModalTitle">Keamanan End-to-End</h3>
+        <button id="e2eeModalClose" class="icon-btn" type="button" aria-label="Tutup">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p id="e2eeModalDesc" class="auth-subtitle" style="text-align:left;margin-top:0;"></p>
+      <div id="safetyEmojis" class="safety-emojis"></div>
+      <div id="safetyHex" class="safety-hex"></div>
+      <ul class="safety-specs">
+        <li>• Pertukaran Kunci: <strong>ECDH P-256 + HKDF-SHA256</strong></li>
+        <li>• Enkripsi Pesan &amp; Semua File: <strong>AES-256-GCM (Authenticated)</strong></li>
+        <li>• Panggilan Suara &amp; Video: <strong>WebRTC DTLS-SRTP Peer-to-Peer</strong></li>
+        <li>• Perlindungan Kunci Privat: <strong>PBKDF2-SHA256 (210k) + AES-256-GCM</strong></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ==================== IMAGE LIGHTBOX MODAL ==================== -->
+  <div id="lightboxModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Pratinjau gambar">
+    <div class="lightbox-content">
+      <img id="lightboxImg" class="lightbox-img" alt="Pratinjau foto" />
+      <div class="lightbox-actions">
+        <a id="lightboxDownload" class="lightbox-btn" download>Unduh Foto</a>
+        <button id="lightboxClose" class="lightbox-btn" type="button">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
